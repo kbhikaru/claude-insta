@@ -13,7 +13,18 @@ function makePublisher(env: Env) {
   };
 }
 
+/** まだ登録されていない設定の名前を返す（すべてそろうまで転載は動かさない） */
+function missingConfig(env: Env): string[] {
+  const required = ["IG_ACCESS_TOKEN", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_REFRESH_TOKEN", "GBP_ACCOUNT_ID", "GBP_LOCATION_ID"] as const;
+  return required.filter((k) => !env[k] || env[k] === "REPLACE_ME");
+}
+
 async function run(env: Env) {
+  const missing = missingConfig(env);
+  if (missing.length) {
+    console.log("未設定の項目があるため転載を待機中:", missing.join(", "));
+    return { waitingFor: missing };
+  }
   const result = await syncOnce({
     kv: env.STATE,
     fetchMedia: () => fetchRecentMedia(env),
@@ -38,6 +49,11 @@ export default {
   // 管理用エンドポイント（Authorization: Bearer <ADMIN_TOKEN> が必要）
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
+    // GET /health … 設定がそろっているかを確認（秘密の値は返さない）
+    if (req.method === "GET" && url.pathname === "/health") {
+      const missing = missingConfig(env);
+      return json({ ready: missing.length === 0, missing, adminTokenSet: !!env.ADMIN_TOKEN });
+    }
     if (!env.ADMIN_TOKEN || req.headers.get("authorization") !== `Bearer ${env.ADMIN_TOKEN}`) {
       return new Response("Not found", { status: 404 });
     }

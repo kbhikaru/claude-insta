@@ -6,8 +6,8 @@
   // 15分ごとにInstagramの新着を確認
   "triggers": { "crons": ["*/15 * * * *"] },
   "kv_namespaces": [
-    // `npx wrangler kv namespace create STATE` で作成したIDに置き換えてください
-    { "binding": "STATE", "id": "REPLACE_WITH_KV_NAMESPACE_ID" }
+    // 作成済み: insta-to-gbp-state
+    { "binding": "STATE", "id": "69f7a5819606413880af4fdc8b12e68b" }
   ],
   "vars": {
     // Googleビジネスプロフィールの accounts/{id}（npm run google-locations で確認）

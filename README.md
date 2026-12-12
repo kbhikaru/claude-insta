@@ -52,10 +52,19 @@ Instagram Graph API ──(15分ごと)──> Cloudflare Worker ──> Google 
    ```
    表示された値を `wrangler.jsonc` の `GBP_ACCOUNT_ID` / `GBP_LOCATION_ID` に書く。
 
-### 3. Cloudflareにデプロイ
+### 3. Cloudflareに設定を登録
+Worker `insta-to-gbp` は**デプロイ済み**で、15分ごとの定期実行も設定済みです（KV `insta-to-gbp-state` も作成済み）。
+鍵がそろうまでは「待機中」として何もしません。
+
+鍵は次のどちらかで登録します。
+
+**A. Cloudflareの管理画面から**（Workers & Pages → insta-to-gbp → 設定 → 変数とシークレット）
+- 種類「シークレット」: `IG_ACCESS_TOKEN` / `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` / `GOOGLE_REFRESH_TOKEN` / `ADMIN_TOKEN`
+- 種類「テキスト」: `GBP_ACCOUNT_ID` / `GBP_LOCATION_ID` の値を書き換え
+
+**B. コマンドから**（`wrangler.jsonc` の `GBP_ACCOUNT_ID` / `GBP_LOCATION_ID` を書き換えてから）
 ```bash
 npm install
-npx wrangler kv namespace create STATE   # 表示されたIDを wrangler.jsonc に書く
 npx wrangler secret put IG_ACCESS_TOKEN
 npx wrangler secret put GOOGLE_CLIENT_ID
 npx wrangler secret put GOOGLE_CLIENT_SECRET
@@ -66,14 +75,17 @@ npm run deploy
 
 ### 4. 動作確認
 ```bash
+# 設定がそろったか確認（認証不要。値そのものは表示されません）
+curl https://insta-to-gbp.kb-hikaru.workers.dev/health
+
 # どんな内容で投稿されるかを確認（実際には投稿しない）
-curl -H "Authorization: Bearer <ADMIN_TOKEN>" https://insta-to-gbp.<subdomain>.workers.dev/preview
+curl -H "Authorization: Bearer <ADMIN_TOKEN>" https://insta-to-gbp.kb-hikaru.workers.dev/preview
 
 # 初回の実行（過去の投稿を「転載済み」として記録）
-curl -X POST -H "Authorization: Bearer <ADMIN_TOKEN>" https://insta-to-gbp.<subdomain>.workers.dev/run
+curl -X POST -H "Authorization: Bearer <ADMIN_TOKEN>" https://insta-to-gbp.kb-hikaru.workers.dev/run
 
 # 既存の投稿を1件だけ試しに転載したいとき（IDは /preview の permalink から確認）
-curl -X POST -H "Authorization: Bearer <ADMIN_TOKEN>" "https://insta-to-gbp.<subdomain>.workers.dev/post?id=<Instagram投稿ID>"
+curl -X POST -H "Authorization: Bearer <ADMIN_TOKEN>" "https://insta-to-gbp.kb-hikaru.workers.dev/post?id=<Instagram投稿ID>"
 ```
 `wrangler.jsonc` の `DRY_RUN` を `"true"` にすると、Googleへは投稿せずログだけ出ます。
 
