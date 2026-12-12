@@ -1,0 +1,6 @@
+# ローカル開発用（wrangler dev）。本番は `wrangler secret put <名前>` で登録してください。
+IG_ACCESS_TOKEN=
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+GOOGLE_REFRESH_TOKEN=
+ADMIN_TOKEN=
