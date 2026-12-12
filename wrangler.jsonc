@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "insta-to-gbp",
+  "main": "src/index.ts",
+  "compatibility_date": "2024-12-01",
+  // 15分ごとにInstagramの新着を確認
+  "triggers": { "crons": ["*/15 * * * *"] },
+  "kv_namespaces": [
+    // `npx wrangler kv namespace create STATE` で作成したIDに置き換えてください
+    { "binding": "STATE", "id": "REPLACE_WITH_KV_NAMESPACE_ID" }
+  ],
+  "vars": {
+    // Googleビジネスプロフィールの accounts/{id}（npm run google-locations で確認）
+    "GBP_ACCOUNT_ID": "REPLACE_ME",
+    // Googleビジネスプロフィールの locations/{id}
+    "GBP_LOCATION_ID": "REPLACE_ME",
+    // ボタンの種類: LEARN_MORE = 「詳細」
+    "GBP_CTA_ACTION": "LEARN_MORE",
+    // "true" にするとGoogleへ投稿せずログだけ出す
+    "DRY_RUN": "false"
+  },
+  "observability": { "enabled": true }
+}
