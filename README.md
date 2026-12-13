@@ -31,7 +31,7 @@ Instagram Graph API ──(15分ごと)──> Cloudflare Worker ──> Google 
 ### 1. Instagram側
 1. Instagramアカウントを **プロアカウント（ビジネス）** にする。
 2. [Meta for Developers](https://developers.facebook.com/) でアプリを作り、「Instagram API（Instagramログイン）」を追加。
-3. `instagram_business_basic` 権限で **長期アクセストークン** を発行する（**詳しい手順: [docs/instagram-token.md](docs/instagram-token.md)**）。
+3. `instagram_business_basic` 権限で **長期アクセストークン**（`IGAA…`）を発行する。`EAA…` のトークンでも動きます（**詳しい手順: [docs/instagram-token.md](docs/instagram-token.md)**）。
    - トークンは60日で失効しますが、この仕組みが週1回自動で更新します。
 
 ### 2. Google側

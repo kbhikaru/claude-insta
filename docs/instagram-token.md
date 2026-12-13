@@ -1,5 +1,8 @@
 # Instagram APIのアクセストークン取得手順（詳しい版）
 
+> **EAA で始まるトークンしか出てこない場合** → 下の「[EAAトークンで進める場合](#eaaトークンで進める場合)」へ。
+> このシステムは **IGAA… / EAA… どちらのトークンでも動きます**。転載の内容（最新情報・説明・画像・「詳細」ボタン）は同じです。
+
 このシステムに必要なのは **`IG_ACCESS_TOKEN`（Instagramの長期アクセストークン）1つだけ** です。
 所要時間の目安：30分ほど。パソコンのブラウザで進めるのがおすすめです。
 
@@ -127,3 +130,71 @@ https://graph.instagram.com/me/media?fields=id,caption,permalink&access_token=�
 
 - トークンは60日で切れますが、**このシステムが週1回自動で延長**するので、基本的に再発行は不要です。
 - 長期間止まっていた等で切れてしまった場合は、STEP 4〜6をやり直してください。
+
+---
+
+# EAAトークンで進める場合
+
+`EAA` で始まるのは「**Facebookログイン方式**」のトークンです。Instagramの投稿を **Facebookページ経由** で読みます。
+
+## 必要な条件
+
+- @tiecoffee.kikkake が **プロアカウント（ビジネス）**
+- @tiecoffee.kikkake が **Facebookページとリンク**している
+  - Facebookページ → 設定 →「リンク済みのアカウント」→ Instagram が接続済みならOK
+  - またはInstagramアプリ → プロフィール →「プロフィールを編集」→「ページ」に表示されていればOK
+- トークンを作ったFacebookアカウントが、そのFacebookページの管理者
+
+## 手順
+
+### 1. トークンに必要な権限を付ける
+グラフAPIエクスプローラ（https://developers.facebook.com/tools/explorer/ ）で：
+
+1. 右側「Metaアプリ」で自分のアプリを選ぶ
+2. 「ユーザーまたはページ」は「**ユーザートークン**」
+3. 「アクセス許可を追加」で次の3つにチェック
+   - `instagram_basic`
+   - `pages_show_list`
+   - `pages_read_engagement`
+   - （ページがビジネスポートフォリオで管理されている場合は `business_management` も）
+4. 「**Generate Access Token**」→ Facebookのログイン画面で **TIE COFFEE のページとInstagramを選んで** 許可
+5. 表示された `EAA…` をコピー
+
+### 2. アプリIDとアプリシークレットを控える
+EAAトークンは **1〜2時間で切れる短期トークン** のことが多いです。
+システムが自動で「**期限なしのページトークン**」に交換するため、次の2つも登録します。
+
+- アプリのダッシュボード左メニュー「**アプリの設定（App settings）**」→「**ベーシック（Basic）**」
+  - 「**アプリID**」→ `FB_APP_ID`
+  - 「**app secret**」の「表示」→ `FB_APP_SECRET`（パスワード扱い）
+
+### 3. Cloudflareに登録する
+「Workers & Pages → insta-to-gbp → 設定 → 変数とシークレット → 追加」で、すべて **シークレット** として：
+
+| 変数名 | 値 |
+|---|---|
+| `IG_ACCESS_TOKEN` | 手順1の `EAA…` |
+| `FB_APP_ID` | アプリID |
+| `FB_APP_SECRET` | app secret |
+
+→「デプロイ」
+
+> **短期トークンが切れる前（取得から1時間以内）に登録してください。**
+> 登録後の最初の実行（15分以内）で期限なしのトークンに交換され、以後は再発行不要です。
+> 間に合わなかった場合は、手順1でトークンを作り直して `IG_ACCESS_TOKEN` を更新すればOKです。
+
+### 4. 確認する
+https://insta-to-gbp.kb-hikaru.workers.dev/health を開いて、次のようになっていればOK：
+
+```json
+"instagramTokenType": "EAA（Facebookログイン）",
+"fbAppSecretSet": true
+```
+
+## EAAでのつまずき
+
+| 症状 | 対処 |
+|---|---|
+| 「Instagramアカウントが見つかりません」 | InstagramとFacebookページのリンク、手順1の権限（特に `instagram_basic` `pages_show_list`）、ログイン時にページを選んだかを確認 |
+| ページが複数あって別のページが選ばれる | 「テキスト」変数 `IG_USERNAME` に `tiecoffee.kikkake` を追加 |
+| `Session has expired` | 短期トークンが切れています。作り直して `IG_ACCESS_TOKEN` を更新 |

@@ -1,5 +1,5 @@
 import { createLocalPost, getGoogleAccessToken } from "./gbp";
-import { fetchRecentMedia } from "./instagram";
+import { fetchRecentMedia, getIgAuth, tokenKind } from "./instagram";
 import { syncOnce } from "./sync";
 import { buildLocalPost } from "./transform";
 import type { Env, LocalPost } from "./types";
@@ -52,10 +52,26 @@ export default {
     // GET /health … 設定がそろっているかを確認（秘密の値は返さない）
     if (req.method === "GET" && url.pathname === "/health") {
       const missing = missingConfig(env);
-      return json({ ready: missing.length === 0, missing, adminTokenSet: !!env.ADMIN_TOKEN });
+      const kind = env.IG_ACCESS_TOKEN ? tokenKind(env.IG_ACCESS_TOKEN.trim()) : null;
+      return json({
+        ready: missing.length === 0,
+        missing,
+        adminTokenSet: !!env.ADMIN_TOKEN,
+        instagramTokenType: kind === "facebook" ? "EAA（Facebookログイン）" : kind === "instagram" ? "IGAA（Instagramログイン）" : null,
+        // EAAトークンは短期（1〜2時間）のことが多いため、自動で期限なしに交換するにはアプリIDとシークレットが必要
+        fbAppSecretSet: !!(env.FB_APP_ID && env.FB_APP_SECRET),
+      });
     }
+
     if (!env.ADMIN_TOKEN || req.headers.get("authorization") !== `Bearer ${env.ADMIN_TOKEN}`) {
       return new Response("Not found", { status: 404 });
+    }
+
+    // GET /instagram … Instagramにつながるか確認（投稿はしない）
+    if (req.method === "GET" && url.pathname === "/instagram") {
+      const auth = await getIgAuth(env);
+      const media = await fetchRecentMedia(env, 1);
+      return json({ ok: true, tokenType: auth.kind, igUserId: auth.igUserId, username: auth.username, latest: media[0]?.permalink ?? null });
     }
 
     // GET /preview … 最新投稿がどんな内容でGoogleに投稿されるか確認（投稿はしない）
