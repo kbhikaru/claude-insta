@@ -20,10 +20,24 @@ function missingConfig(env: Env): string[] {
 }
 
 async function run(env: Env) {
+  // Instagramの鍵だけ先に登録された場合も、ここで長期トークンへの交換を済ませる
+  // （EAAの短期トークンは1〜2時間で切れるため、Google側の準備を待たない）
+  let instagram: unknown = null;
+  if (env.IG_ACCESS_TOKEN) {
+    try {
+      const auth = await getIgAuth(env);
+      instagram = { ok: true, tokenType: auth.kind, igUserId: auth.igUserId, username: auth.username };
+      console.log("Instagram接続OK", JSON.stringify(instagram));
+    } catch (e) {
+      instagram = { ok: false, error: e instanceof Error ? e.message : String(e) };
+      console.error("Instagram接続エラー", JSON.stringify(instagram));
+    }
+  }
+
   const missing = missingConfig(env);
   if (missing.length) {
     console.log("未設定の項目があるため転載を待機中:", missing.join(", "));
-    return { waitingFor: missing };
+    return { waitingFor: missing, instagram };
   }
   const result = await syncOnce({
     kv: env.STATE,
