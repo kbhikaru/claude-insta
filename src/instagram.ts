@@ -106,6 +106,17 @@ export async function resolveFacebookAuth(env: Env, token: string): Promise<Omit
   const diag: string[] = [];
   const msg = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice(0, 300);
 
+  // InstagramアカウントIDが指定されていれば、そのまま使う
+  // （ビジネス設定の「システムユーザー」トークンは期限なしで、Facebookページ経由の検出ができないことがある）
+  const igUserId = env.IG_USER_ID?.trim();
+  if (igUserId) {
+    const me = await getJson<{ id: string; username?: string }>(
+      fbUrl(env, igUserId, { fields: "id,username", access_token: token }),
+      `InstagramアカウントID ${igUserId} の確認`,
+    );
+    return { kind: "facebook", token, igUserId: me.id, username: me.username };
+  }
+
   let userToken = token;
   if (env.FB_APP_ID && env.FB_APP_SECRET) {
     try {

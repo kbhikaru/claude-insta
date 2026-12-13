@@ -191,6 +191,19 @@ https://insta-to-gbp.kb-hikaru.workers.dev/health を開いて、次のように
 "fbAppSecretSet": true
 ```
 
+## システムユーザーのトークン（ビジネス設定で発行）の場合
+
+Metaビジネス設定の「システムユーザー」で発行した `EAA…` は **期限なし** で便利ですが、
+Facebookページ経由でInstagramアカウントを自動で探せないことがあります。
+その場合は **InstagramアカウントIDを直接登録** します。
+
+1. https://business.facebook.com/settings/ →「アカウント」→「**Instagramアカウント**」
+2. @tiecoffee.kikkake を選ぶ → 表示される **ID（数字）** をコピー
+   - 同じ画面の「アクセス許可を割り当て」で、トークンを発行したシステムユーザーに割り当てられているかも確認
+3. Cloudflareの「変数とシークレット」に追加（タイプ：**テキスト**）
+   - 変数名：`IG_USER_ID`
+   - 値：コピーしたID
+
 ## EAAでのつまずき
 
 | 症状 | 対処 |

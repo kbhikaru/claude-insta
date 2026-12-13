@@ -99,3 +99,16 @@ describe("IGAAトークン", () => {
     expect(calls.every((c) => c.startsWith("https://graph.instagram.com"))).toBe(true);
   });
 });
+
+describe("EAAトークン + IG_USER_ID", () => {
+  it("IDが指定されていれば、ページ検出をせずにそのアカウントを使う", async () => {
+    const calls = mockFetch({
+      "/1784": () => ({ id: "1784", username: "tiecoffee.kikkake" }),
+      "/1784/media": () => ({ data: [{ id: "m1" }] }),
+    });
+    const e = env({ IG_ACCESS_TOKEN: "EAAsystem", IG_USER_ID: "1784", FB_APP_ID: "1", FB_APP_SECRET: "s" });
+    expect(await getIgAuth(e)).toMatchObject({ kind: "facebook", token: "EAAsystem", igUserId: "1784", username: "tiecoffee.kikkake" });
+    expect((await fetchRecentMedia(e))[0].id).toBe("m1");
+    expect(calls.some((c) => c.includes("accounts") || c.includes("oauth"))).toBe(false);
+  });
+});

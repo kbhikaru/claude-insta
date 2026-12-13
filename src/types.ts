@@ -14,6 +14,8 @@ export interface Env {
   GBP_LOCATION_ID: string;
   GBP_CTA_ACTION?: string;
   DRY_RUN?: string;
+  /** EAAトークンで使うInstagramアカウントID（ビジネス設定 → Instagramアカウントで確認）。指定すればページ経由の自動検出をしない */
+  IG_USER_ID?: string;
   /** EAAトークンで、Facebookページが複数ある場合に対象を絞る（例: tiecoffee.kikkake） */
   IG_USERNAME?: string;
   /** Graph APIのバージョン（例: v23.0）。空なら指定なし */
