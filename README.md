@@ -34,7 +34,7 @@ Instagram Graph API ──(15分ごと)──> Cloudflare Worker ──> Google 
 3. `instagram_business_basic` 権限で **長期アクセストークン**（`IGAA…`）を発行する。`EAA…` のトークンでも動きます（**詳しい手順: [docs/instagram-token.md](docs/instagram-token.md)**）。
    - トークンは60日で失効しますが、この仕組みが週1回自動で更新します。
 
-### 2. Google側
+### 2. Google側（**詳しい手順: [docs/google-setup.md](docs/google-setup.md)**）
 1. [Google Cloud Console](https://console.cloud.google.com/) でプロジェクトを作成。
 2. **Business Profile APIの利用申請**を行う（[申請フォーム](https://developers.google.com/my-business/content/prereqs)。承認まで数日かかることがあります）。
 3. 承認後、次のAPIを有効化:
