@@ -102,25 +102,53 @@ async function exchangeLongLived(env: Env, token: string): Promise<string> {
  * （長期ユーザートークンから得たページトークンは期限なし）。
  */
 export async function resolveFacebookAuth(env: Env, token: string): Promise<Omit<IgAuth, "refreshedAt" | "source">> {
+  // 失敗したときに原因が分かるよう、各段階の結果を記録する（トークン自体は記録しない）
+  const diag: string[] = [];
+  const msg = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice(0, 300);
+
   let userToken = token;
   if (env.FB_APP_ID && env.FB_APP_SECRET) {
     try {
       userToken = await exchangeLongLived(env, token);
+      diag.push("長期トークンへの交換: 成功");
     } catch (e) {
-      // すでにページトークンの場合などは交換できないので、そのまま使う
-      console.warn("長期トークンへの交換をスキップ:", e instanceof Error ? e.message : e);
+      diag.push(`長期トークンへの交換: 失敗（${msg(e)}）`);
     }
+    try {
+      const d = await getJson<{ data: { is_valid?: boolean; type?: string; scopes?: string[]; expires_at?: number; error?: { message?: string } } }>(
+        fbUrl(env, "debug_token", { input_token: userToken, access_token: `${env.FB_APP_ID}|${env.FB_APP_SECRET}` }),
+        "トークン診断",
+      );
+      const x = d.data;
+      const exp = x.expires_at ? new Date(x.expires_at * 1000).toISOString() : "期限なし";
+      diag.push(`トークン診断: 有効=${x.is_valid} 種類=${x.type} 期限=${exp} 権限=[${(x.scopes ?? []).join(", ")}]${x.error?.message ? ` エラー=${x.error.message}` : ""}`);
+    } catch (e) {
+      diag.push(`トークン診断: 失敗（${msg(e)}）`);
+    }
+  } else {
+    diag.push("FB_APP_ID / FB_APP_SECRET 未登録のため交換なし");
   }
 
-  const pages = await getJson<{ data: FbPage[] }>(
-    fbUrl(env, "me/accounts", { fields: "id,name,access_token,instagram_business_account{id,username}", limit: "100", access_token: userToken }),
-    "Facebookページ一覧の取得",
-  ).catch(() => ({ data: [] as FbPage[] }));
+  let pages: FbPage[] = [];
+  try {
+    pages = (
+      await getJson<{ data: FbPage[] }>(
+        fbUrl(env, "me/accounts", { fields: "id,name,access_token,instagram_business_account{id,username}", limit: "100", access_token: userToken }),
+        "Facebookページ一覧",
+      )
+    ).data;
+    diag.push(
+      `Facebookページ: ${pages.length}件 [${pages.map((p) => `${p.name}${p.instagram_business_account ? `→@${p.instagram_business_account.username ?? p.instagram_business_account.id}` : "（Instagram未リンク）"}`).join(", ")}]`,
+    );
+  } catch (e) {
+    diag.push(`Facebookページ一覧: 失敗（${msg(e)}）`);
+  }
 
   const want = env.IG_USERNAME?.replace(/^@/, "").toLowerCase();
-  const linked = pages.data.filter((p) => p.instagram_business_account);
+  const linked = pages.filter((p) => p.instagram_business_account);
   const page = (want && linked.find((p) => p.instagram_business_account?.username?.toLowerCase() === want)) || linked[0];
   if (page?.instagram_business_account) {
+    console.log("Instagram接続の診断", diag.join(" / "));
     return {
       kind: "facebook",
       token: page.access_token ?? userToken,
@@ -130,17 +158,20 @@ export async function resolveFacebookAuth(env: Env, token: string): Promise<Omit
   }
 
   // ページトークンそのものが登録されている場合
-  const me = await getJson<{ instagram_business_account?: { id: string; username?: string } }>(
-    fbUrl(env, "me", { fields: "instagram_business_account{id,username}", access_token: userToken }),
-    "Facebookページの確認",
-  ).catch(() => ({}) as { instagram_business_account?: { id: string; username?: string } });
-  if (me.instagram_business_account) {
-    return { kind: "facebook", token: userToken, igUserId: me.instagram_business_account.id, username: me.instagram_business_account.username };
+  try {
+    const me = await getJson<{ id: string; name?: string; instagram_business_account?: { id: string; username?: string } }>(
+      fbUrl(env, "me", { fields: "id,name,instagram_business_account{id,username}", access_token: userToken }),
+      "トークンの持ち主",
+    );
+    if (me.instagram_business_account) {
+      return { kind: "facebook", token: userToken, igUserId: me.instagram_business_account.id, username: me.instagram_business_account.username };
+    }
+    diag.push(`トークンの持ち主: ${me.name ?? me.id}`);
+  } catch (e) {
+    diag.push(`トークンの持ち主: 取得失敗（${msg(e)}）`);
   }
 
-  throw new Error(
-    "EAAトークンからInstagramアカウントが見つかりません。InstagramがFacebookページとつながっているか、トークンに instagram_basic / pages_show_list の権限があるか確認してください",
-  );
+  throw new Error(`EAAトークンからInstagramアカウントが見つかりません。診断: ${diag.join(" / ")}`);
 }
 
 // ---------- 共通 ----------
